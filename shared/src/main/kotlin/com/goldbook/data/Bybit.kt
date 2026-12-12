@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Gold contracts on Bybit (USDT perpetuals, category "linear"). */
-val GOLD_SYMBOLS = listOf("XAUTUSDT", "XAUUSDT", "PAXGUSDT")
+val GOLD_SYMBOLS = listOf("XAUUSDT", "XAUTUSDT", "PAXGUSDT")
 
 data class Level(val price: Double, val size: Double) {
     val value: Double get() = price * size
