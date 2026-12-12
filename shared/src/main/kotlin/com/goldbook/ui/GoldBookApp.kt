@@ -65,16 +65,16 @@ fun GoldBookApp(state: GoldBookState = remember { GoldBookState() }) {
                         w >= 1100.dp -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ScrollCol(Modifier.weight(1f)) { VerdictCard(state); BandsCard(state); ImbalanceCard(state) }
                             ScrollCol(Modifier.weight(1f)) { FlowCard(state); RatioCard(state); StatsCard(state) }
-                            ScrollCol(Modifier.weight(1f)) { LadderCard(state, rows = 18); WallsCard(state) }
+                            ScrollCol(Modifier.weight(1f)) { ZonesCard(state); LadderCard(state, rows = 18); WallsCard(state) }
                         }
                         w >= 680.dp -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ScrollCol(Modifier.weight(1.1f)) {
                                 VerdictCard(state); BandsCard(state); FlowCard(state); ImbalanceCard(state); RatioCard(state); StatsCard(state)
                             }
-                            ScrollCol(Modifier.weight(1f)) { LadderCard(state, rows = 16); WallsCard(state) }
+                            ScrollCol(Modifier.weight(1f)) { ZonesCard(state); LadderCard(state, rows = 16); WallsCard(state) }
                         }
                         else -> ScrollCol(Modifier.fillMaxSize()) {
-                            VerdictCard(state); BandsCard(state); FlowCard(state); LadderCard(state, rows = 10)
+                            VerdictCard(state); BandsCard(state); ZonesCard(state); FlowCard(state); LadderCard(state, rows = 10)
                             WallsCard(state); ImbalanceCard(state); RatioCard(state); StatsCard(state)
                         }
                     }
@@ -350,6 +350,45 @@ private fun LadderRow(l: Level, cum: Double, maxSize: Double, color: Color) {
             Text(fmt(l.size, 2), color = GB.text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
             Text(fmt(cum, 1), color = GB.dim, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
+    }
+}
+
+@Composable
+private fun ZonesCard(s: GoldBookState) {
+    val book = s.book
+    CardBox("Najväčšie zóny objednávok", "Čakajúce príkazy sčítané po cenových pásmach") {
+        if (book == null) { Placeholder(); return@CardBox }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Šírka pásma", color = GB.dim, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            listOf(1.0, 5.0, 10.0, 25.0).forEach { w ->
+                Pill("${w.toInt()} $", selected = s.zoneWidth == w, small = true) { s.zoneWidth = w }
+                Spacer(Modifier.width(4.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        val view = Analyzer.zones(book, s.zoneWidth)
+        val maxT = view.zones.maxOfOrNull { it.total }?.takeIf { it > 0 } ?: 1.0
+        val mid = book.mid
+        view.zones.forEach { z ->
+            val above = z.from >= mid
+            val col = when { z.to <= mid -> GB.green; above -> GB.red; else -> GB.gold }
+            Column(Modifier.padding(vertical = 3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${fmt(z.from, 0)} – ${fmt(z.to, 0)}", color = col, fontSize = 13.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                    Text(fmt(z.total, 2), color = GB.text, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x14FFFFFF))) {
+                    Row(Modifier.fillMaxHeight().fillMaxWidth((z.total / maxT).toFloat().coerceIn(0.01f, 1f))) {
+                        if (z.bid > 0) Box(Modifier.fillMaxHeight().weight(z.bid.toFloat()).background(GB.green))
+                        if (z.ask > 0) Box(Modifier.fillMaxHeight().weight(z.ask.toFloat()).background(GB.red))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Zelená = nákupné príkazy (pod cenou), červená = predajné (nad cenou).", color = GB.dim, fontSize = 11.sp)
+        Text("Bybit posiela len 500 úrovní na stranu: teraz vidno ${fmt(view.lo, 2)} – ${fmt(view.hi, 2)}. Príkazy ďalej od ceny cez API vidieť nie sú.", color = GB.dim, fontSize = 11.sp)
     }
 }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 class GoldBookState {
     var symbol by mutableStateOf(GOLD_SYMBOLS.first())
     var refreshSec by mutableStateOf(3)
+    var zoneWidth by mutableStateOf(5.0)
     var paused by mutableStateOf(false)
     /** Set by the platform when the window/app is not visible – stops network polling. */
     var inBackground = false

@@ -17,6 +17,13 @@ data class Wall(val price: Double, val size: Double, val distPct: Double, val is
 
 data class Flow(val side: Side, val count: Int, val minutes: Double, val largestBuy: Trade?, val largestSell: Trade?)
 
+/** Resting orders summed over one price range [from, from + width). */
+data class Zone(val from: Double, val to: Double, val bid: Double, val ask: Double) {
+    val total: Double get() = bid + ask
+}
+
+data class ZoneView(val zones: List<Zone>, val lo: Double, val hi: Double)
+
 data class Verdict(val score: Int, val title: String, val lines: List<String>)
 
 object Analyzer {
@@ -54,6 +61,21 @@ object Analyzer {
             trades.filter { it.isBuy }.maxByOrNull { it.size },
             trades.filter { !it.isBuy }.maxByOrNull { it.size },
         )
+    }
+
+    /** Groups the whole received book into price ranges of [width] dollars; biggest ranges first. */
+    fun zones(book: OrderBook, width: Double, top: Int = 8): ZoneView {
+        val all = book.bids.map { it to true } + book.asks.map { it to false }
+        if (all.isEmpty()) return ZoneView(emptyList(), 0.0, 0.0)
+        val map = linkedMapOf<Long, DoubleArray>()
+        all.forEach { (l, isBid) ->
+            val key = kotlin.math.floor(l.price / width).toLong()
+            val a = map.getOrPut(key) { DoubleArray(2) }
+            if (isBid) a[0] += l.size else a[1] += l.size
+        }
+        val zones = map.map { (k, a) -> Zone(k * width, (k + 1) * width, a[0], a[1]) }
+            .sortedByDescending { it.total }.take(top).sortedByDescending { it.from }
+        return ZoneView(zones, all.minOf { it.first.price }, all.maxOf { it.first.price })
     }
 
     fun oiChangePct(points: List<OiPoint>): Double? {
